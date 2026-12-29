@@ -129,6 +129,12 @@ If you want to test the release script without actually releasing anything, do:
 ./release.sh --dry
 ```
 
+To just build the binaries, for testing them on different platforms, do:
+
+```
+./build-binaries.sh
+```
+
 # TODO
 
 ## Misc

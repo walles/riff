@@ -4,29 +4,13 @@
 #
 # Run with --dry to test the script without changing anything.
 
-# Prerequisites
-# -------------
-#
-# Cross compile Linux from macOS:
-# * brew install FiloSottile/musl-cross/musl-cross
-#
-# Note config in .cargo/config.toml for this to work.
+# See build-binaries.sh for prerequisites.
 
 set -eu -o pipefail
-
-# List available SDKs using "xcodebuild -showsdks"
-CROSSBUILD_MACOS_SDK="macosx26.2"
 
 # Git hooks can use this variable to avoid duplicating the CI work we do in here
 # anyway.
 export RIFF_RELEASING=true
-
-# If this fails, try "xcodebuild -showsdks" to find one that exists
-if ! xcrun -sdk $CROSSBUILD_MACOS_SDK --show-sdk-path >/dev/null; then
-  echo >&2
-  echo >&2 "ERROR: $CROSSBUILD_MACOS_SDK not found, try \"xcodebuild -showsdks\" to find a better one, then update release.sh and try again"
-  exit 1
-fi
 
 if ! cargo set-version --help >&/dev/null; then
   echo >&2 "ERROR: Must install cargo-edit before releasing: https://github.com/killercup/cargo-edit#installation"
@@ -38,11 +22,6 @@ if [ $# -eq 1 ] && [ "$1" = "--dry" ]; then
   echo "DRY RUN: No changes will be made"
   echo
   LIVE=false
-fi
-
-if uname -a | grep -v Darwin; then
-  echo >&2 "ERROR: This script must be run on macOS"
-  $LIVE && exit 1
 fi
 
 # Verify that we're on the right branch
@@ -79,6 +58,9 @@ fi
 
 # Ensure we don't release broken things
 ./ci.sh
+
+# Test build, so that any build problems show up before we change anything
+./build-binaries.sh
 
 # List changes since last release
 echo
@@ -138,55 +120,8 @@ else
   echo
 fi
 
-# On $LIVE builds this will be the same as $NEW_VERSION_NUMBER since we just
-# made a tag with $NEW_VERSION_NUMBER.
-EXPECTED_VERSION_NUMBER=$(git describe --dirty=-modified)
-
-# Build macOS binaries
-targets="aarch64-apple-darwin x86_64-apple-darwin"
-for target in $targets; do
-  rustup target add "$target"
-
-  # From: https://stackoverflow.com/a/66875783/473672
-  SDKROOT=$(xcrun -sdk $CROSSBUILD_MACOS_SDK --show-sdk-path) \
-  MACOSX_DEPLOYMENT_TARGET=$(xcrun -sdk $CROSSBUILD_MACOS_SDK --show-sdk-platform-version) \
-    cargo build --release "--target=$target"
-done
-
-# From: https://developer.apple.com/documentation/apple-silicon/building-a-universal-macos-binary#Update-the-Architecture-List-of-Custom-Makefiles
-lipo -create \
-  -output target/riff-universal-apple-darwin-release \
-  target/aarch64-apple-darwin/release/riff \
-  target/x86_64-apple-darwin/release/riff
-
-if ! target/riff-universal-apple-darwin-release --version | grep -E " $EXPECTED_VERSION_NUMBER\$" >/dev/null; then
-  echo >&2 ""
-  echo >&2 "ERROR: Version number <$EXPECTED_VERSION_NUMBER> not found in --version output:"
-  target/riff-universal-apple-darwin-release --version
-  exit 1
-fi
-$LIVE && cp "target/riff-universal-apple-darwin-release" "riff-$EXPECTED_VERSION_NUMBER-universal-macos"
-
-# Build a Linux-x64 binary on macOS
-#
-# From: https://timryan.org/2018/07/27/cross-compiling-linux-binaries-from-macos.html
-rustup target add x86_64-unknown-linux-musl
-cargo build --release --target=x86_64-unknown-linux-musl
-$LIVE && cp "target/x86_64-unknown-linux-musl/release/riff" "riff-$NEW_VERSION_NUMBER-x86_64-linux"
-
-# Build a Linux-ARM64 binary on macOS
-#
-# From: https://timryan.org/2018/07/27/cross-compiling-linux-binaries-from-macos.html
-rustup target add aarch64-unknown-linux-musl
-cargo build --release --target=aarch64-unknown-linux-musl
-$LIVE && cp "target/aarch64-unknown-linux-musl/release/riff" "riff-$NEW_VERSION_NUMBER-aarch64-linux"
-
-# Build a Windows binary on macOS
-#
-# From: https://gist.github.com/Mefistophell/9787e1b6d2d9441c16d2ac79d6a505e6
-rustup target add x86_64-pc-windows-gnu
-cargo build --release --target=x86_64-pc-windows-gnu
-$LIVE && cp "target/x86_64-pc-windows-gnu/release/riff.exe" "riff-$NEW_VERSION_NUMBER-x86_64-windows.exe"
+# Build the binaries to release, now with the right version number
+./build-binaries.sh
 
 # Mark new release on Github. This implicitly triggers cargo publishing through
 # deployment.yml. Homebrew picks up new releases by itself through autobump:
@@ -205,11 +140,7 @@ Now, create a new release on GitHub:
 Attach your "riff" binaries that was just built to the release:
 
 EOM
-if $LIVE; then
-  ls -lh riff-"$NEW_VERSION_NUMBER"-*
-else
-  ls -lh target/*/release/riff target/*/release/riff.exe
-fi
+$LIVE && ls -lh riff-"$NEW_VERSION_NUMBER"-*
 
 $LIVE && echo
 $LIVE && echo 'After uploading that file, press "Publish release".'
