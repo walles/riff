@@ -6,7 +6,6 @@ version = "3.7.0"
 authors = ["Johan Walles <johan.walles@gmail.com>"]
 edition = "2018"
 repository = "https://github.com/walles/riff/"
-homepage = "https://github.com/walles/riff/#readme"
 documentation = "https://github.com/walles/riff/#readme"
 readme = "README.md"
 license = "MIT"
@@ -27,10 +26,8 @@ path = "src/main.rs"
 
 [dependencies]
 similar = "2.6.0"
-regex = "1"
 git-version = "0.3.4"
 backtrace = "0.3"
-bytecount = "0.6.2"
 num_cpus = "1.13.0"
 threadpool = "1.8.1"
 itertools = "0.10.1"
