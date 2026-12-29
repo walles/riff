@@ -414,7 +414,7 @@ struct SplitRow<'a> {
 /// Splits a row into (prefix, just_path, full_path, just_filename, timestamp) slices.
 ///
 /// Let's say we have a row like this and `look_for_path_prefixes` is true:
-/// ```
+/// ```text
 /// a/doc/c.txt\t2023-12-15 15:43:29
 /// ```
 ///

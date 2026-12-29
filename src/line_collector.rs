@@ -35,7 +35,7 @@ static STATIC_HEADER_PREFIXES: Lazy<Vec<(&'static str, &'static str)>> = Lazy::n
 /// not-English as well as English, we take it from the input and store it in
 /// this variable. None means we don't know yet.
 ///
-/// See also: https://github.com/walles/riff/issues/39
+/// See also: <https://github.com/walles/riff/issues/39>
 pub(crate) static NO_EOF_NEWLINE_MARKER_HOLDER: Lazy<Arc<Mutex<Option<String>>>> =
     Lazy::new(|| Arc::new(Mutex::<Option<String>>::new(None)));
 

@@ -108,7 +108,7 @@ impl Formatter {
     /// LCS is O(m * n) complexity. If it gets too complex, refining will take too
     /// much time and memory, so we shouldn't.
     ///
-    /// Ref: https://github.com/walles/riff/issues/35
+    /// Ref: <https://github.com/walles/riff/issues/35>
     fn too_large_to_refine(texts: &[&str]) -> bool {
         let size = texts.iter().map(|text| text.len()).sum::<usize>();
 
