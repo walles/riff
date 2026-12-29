@@ -1,4 +1,9 @@
-# This file is here to be able to cross compile from macOS.
+# Fail on Cargo's own warnings, like unused dependencies. Compiler warnings are
+# handled at the top of main.rs.
+[build]
+warnings = "deny"
+
+# The rest of this file is here to be able to cross compile from macOS.
 
 #
 # macOS -> Linux instructions:
