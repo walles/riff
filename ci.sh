@@ -18,6 +18,9 @@ rustup component add clippy rustfmt
 # Settings are at the top of main.rs
 cargo clippy --all-targets
 
+# Validate docs, deny(warnings) in main.rs makes this fail on any problems
+cargo doc --no-deps
+
 # Copied from here:
 # <https://docs.travis-ci.com/user/languages/rust/#default-build-script>
 cargo build --workspace
