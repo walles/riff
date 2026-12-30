@@ -69,6 +69,9 @@ cargo install riffdiff
 
 ## Manual Install
 
+For Linux and Windows. On macOS, use [Homebrew](#with-homebrew) or [the Rust
+crate](#from-the-rust-crate).
+
 1. Go [here](https://github.com/walles/riff/releases/latest) and download the
    correct binary for your platform
 
@@ -127,6 +130,12 @@ If you want to test the release script without actually releasing anything, do:
 
 ```
 ./release.sh --dry
+```
+
+To just build the binaries, for testing them on different platforms, do:
+
+```
+./build-binaries.sh
 ```
 
 # TODO
