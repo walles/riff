@@ -1,6 +1,9 @@
 #!/bin/bash
 
-# Build release binaries for all platforms, on either Linux or macOS.
+# Build Linux and Windows release binaries, on either Linux or macOS.
+#
+# There are no macOS binaries, people should use Homebrew or "cargo install"
+# there. macos-ci.yml verifies that Riff keeps working on macOS.
 #
 # The binaries end up in the project root, named "riff-<version>-<platform>".
 
@@ -15,10 +18,6 @@ set -eu -o pipefail
 
 cd "$(dirname "$0")"
 
-# The oldest macOS version our binaries should support. 11.0 is the first one
-# with Apple Silicon support.
-export MACOSX_DEPLOYMENT_TARGET=11.0
-
 for tool in zig cargo-zigbuild x86_64-w64-mingw32-gcc; do
   if ! command -v "$tool" >/dev/null; then
     echo >&2 "ERROR: $tool not found, see Prerequisites at the top of $0"
@@ -27,8 +26,6 @@ for tool in zig cargo-zigbuild x86_64-w64-mingw32-gcc; do
 done
 
 rustup target add \
-  aarch64-apple-darwin \
-  x86_64-apple-darwin \
   aarch64-unknown-linux-musl \
   x86_64-unknown-linux-musl \
   x86_64-pc-windows-gnu
@@ -37,7 +34,6 @@ rustup target add \
 VERSION=$(git describe --always --dirty=-modified)
 
 TARGET_DIR="${CARGO_TARGET_DIR:-target}"
-MACOS_BINARY="riff-$VERSION-universal-macos"
 LINUX_X86_64_BINARY="riff-$VERSION-x86_64-linux"
 LINUX_ARM64_BINARY="riff-$VERSION-aarch64-linux"
 WINDOWS_BINARY="riff-$VERSION-x86_64-windows.exe"
@@ -54,10 +50,6 @@ trap build_failed ERR
 # Cargo doesn't always notice when the version number changes
 touch src/main.rs
 
-# This target is provided by cargo-zigbuild, it's Intel and ARM in one binary
-cargo zigbuild --release --target=universal2-apple-darwin
-cp "$TARGET_DIR/universal2-apple-darwin/release/riff" "$MACOS_BINARY"
-
 cargo zigbuild --release --target=x86_64-unknown-linux-musl
 cp "$TARGET_DIR/x86_64-unknown-linux-musl/release/riff" "$LINUX_X86_64_BINARY"
 
@@ -69,18 +61,17 @@ cp "$TARGET_DIR/x86_64-pc-windows-gnu/release/riff.exe" "$WINDOWS_BINARY"
 
 trap - ERR
 
-# Test the binary that runs on this computer
+# Test the binary that runs on this computer, if any
 case "$(uname -s)-$(uname -m)" in
-Darwin-*) NATIVE_BINARY="$MACOS_BINARY" ;;
 Linux-x86_64) NATIVE_BINARY="$LINUX_X86_64_BINARY" ;;
 Linux-aarch64) NATIVE_BINARY="$LINUX_ARM64_BINARY" ;;
-*)
-  echo >&2 "ERROR: Don't know which binary to test on $(uname -s)-$(uname -m)"
-  exit 1
-  ;;
+*) NATIVE_BINARY="" ;;
 esac
 
-if ! "./$NATIVE_BINARY" --version | grep -E " $VERSION\$" >/dev/null; then
+if [ -z "$NATIVE_BINARY" ]; then
+  echo
+  echo "NOTE: Binaries not tested, none of them run on $(uname -s)-$(uname -m)"
+elif ! "./$NATIVE_BINARY" --version | grep -E " $VERSION\$" >/dev/null; then
   echo >&2
   echo >&2 "ERROR: Version number <$VERSION> not found in --version output:"
   "./$NATIVE_BINARY" --version
@@ -88,4 +79,4 @@ if ! "./$NATIVE_BINARY" --version | grep -E " $VERSION\$" >/dev/null; then
 fi
 
 echo
-ls -lh "$MACOS_BINARY" "$LINUX_X86_64_BINARY" "$LINUX_ARM64_BINARY" "$WINDOWS_BINARY"
+ls -lh "$LINUX_X86_64_BINARY" "$LINUX_ARM64_BINARY" "$WINDOWS_BINARY"
