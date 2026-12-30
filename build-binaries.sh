@@ -61,20 +61,21 @@ cp "$TARGET_DIR/x86_64-pc-windows-gnu/release/riff.exe" "$WINDOWS_BINARY"
 
 trap - ERR
 
-# Test the binary that runs on this computer, if any
+# Verify the version number, using a binary that runs on this computer
 case "$(uname -s)-$(uname -m)" in
-Linux-x86_64) NATIVE_BINARY="$LINUX_X86_64_BINARY" ;;
-Linux-aarch64) NATIVE_BINARY="$LINUX_ARM64_BINARY" ;;
-*) NATIVE_BINARY="" ;;
+Linux-x86_64) NATIVE_BINARY="./$LINUX_X86_64_BINARY" ;;
+Linux-aarch64) NATIVE_BINARY="./$LINUX_ARM64_BINARY" ;;
+*)
+  # None of the release binaries run here, check a native build
+  cargo build --release
+  NATIVE_BINARY="$TARGET_DIR/release/riff"
+  ;;
 esac
 
-if [ -z "$NATIVE_BINARY" ]; then
-  echo
-  echo "NOTE: Binaries not tested, none of them run on $(uname -s)-$(uname -m)"
-elif ! "./$NATIVE_BINARY" --version | grep -E " $VERSION\$" >/dev/null; then
+if ! "$NATIVE_BINARY" --version | grep -E " $VERSION\$" >/dev/null; then
   echo >&2
   echo >&2 "ERROR: Version number <$VERSION> not found in --version output:"
-  "./$NATIVE_BINARY" --version
+  "$NATIVE_BINARY" --version
   exit 1
 fi
 
