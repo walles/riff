@@ -3,6 +3,14 @@
 [build]
 warnings = "deny"
 
+# Cross compile to Linux using the linker that comes with Rust. This works as long
+# as none of our dependencies contain any C code.
+[target.x86_64-unknown-linux-musl]
+linker = "rust-lld"
+
+[target.aarch64-unknown-linux-musl]
+linker = "rust-lld"
+
 # Cross compile to Windows from Linux or macOS, see build-binaries.sh.
 #
 # From: https://gist.github.com/Mefistophell/9787e1b6d2d9441c16d2ac79d6a505e6
