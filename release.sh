@@ -38,6 +38,15 @@ if [ -n "$(git status --porcelain)" ]; then
   $LIVE && exit 1
 fi
 
+# Verify that CI has passed on all platforms. Unpushed commits have no CI runs, so
+# this catches those as well.
+for WORKFLOW in linux-ci windows-ci macos-ci; do
+  if [ -z "$(gh run list --workflow "$WORKFLOW.yml" --commit "$(git rev-parse HEAD)" --status success --json databaseId --jq '.[].databaseId')" ]; then
+    echo "ERROR: $WORKFLOW has not passed for the current commit, check that it is pushed and that CI is done"
+    $LIVE && exit 1
+  fi
+done
+
 # Ask user to consider updating the screenshot
 cat <<EOM
 Please consider updating the screenshot in README.md before releasing.
