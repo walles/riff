@@ -1,0 +1,19 @@
+name: macOS CI
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+
+jobs:
+  validate:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: Swatinem/rust-cache@v2
+
+      # Verify we can build
+      - run: cargo build --workspace
+
+      # Verify the tests pass
+      - run: cargo test --workspace
